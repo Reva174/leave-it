@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum LeaveType {
+  CASUAL
+  SICK
+  EMERGENCY
+  PERSONAL
+  FAMILY
+  REMOTE
+  HALF_DAY
+  OTHER
+}
+
+enum RequestStatus {
+  DRAFT
+  SENT
+  APPROVED
+  REJECTED
+  PENDING
+  MODIFIED
+  WITHDRAWN
+}
+
+enum FeedbackOutcome {
+  APPROVED
+  REJECTED
+  PENDING
+  MODIFIED
+  WITHDRAWN
+}
+
+enum HrReaction {
+  NO_QUESTIONS
+  CLARIFICATION
+  DOCUMENTATION
+  CALLED_DIRECTLY
+  NO_RESPONSE
+  OTHER
+}
+
+model User {
+  id           String           @id @default(cuid())
+  name         String
+  email        String           @unique
+  passwordHash String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  leaveRequests LeaveRequest[]
+  preference   UserPreference?
+}
+
+model LeaveRequest {
+  id                 String        @id @default(cuid())
+  userId             String
+  originalReason     String        @db.Text
+  leaveType          LeaveType
+  startDate          DateTime?
+  endDate            DateTime?
+  duration           String
+  recipientType      String
+  outputFormat       String
+  selectedTone       String
+  corporateIntensity Int           @default(2)
+  generatedSubject   String?       @db.VarChar(255)
+  generatedMessage   String        @db.Text
+  status             RequestStatus @default(DRAFT)
+  sentAt             DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feedback           Feedback?
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
+}
+
+model Feedback {
+  id                String          @id @default(cuid())
+  leaveRequestId    String          @unique
+  outcome           FeedbackOutcome
+  hrReaction        HrReaction
+  funRating         Int
+  additionalComment String?         @db.Text
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  leaveRequest      LeaveRequest    @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+}
+
+model UserPreference {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  preferredTone  String   @default("Professional and polite")
+  preferredFormat String  @default("Formal email")
+  theme          String   @default("dark")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
