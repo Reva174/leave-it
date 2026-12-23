@@ -26,7 +26,7 @@ export function feedbackRoutes() {
     return feedback ? res.json({ feedback: serializeFeedback(feedback) }) : res.status(404).json({ message: 'Feedback not found.' });
   });
   router.patch('/:id', async (req, res) => {
-    const parsed = z.object({ outcome: z.string().optional(), hrReaction: z.string().optional(), funRating: z.number().int().min(1).max(5).optional(), additionalComment: z.string().max(3000).nullable().optional() }).safeParse(req.body);
+    const parsed = z.object({ outcome: outcomeInput.optional(), hrReaction: reactionInput.optional(), funRating: z.number().int().min(1).max(5).optional(), additionalComment: z.string().max(3000).nullable().optional() }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: 'Invalid feedback update.' });
     const owned = await prisma.feedback.findFirst({ where: { id: req.params.id, leaveRequest: { userId: req.user!.id } } });
     if (!owned) return res.status(404).json({ message: 'Feedback not found.' });

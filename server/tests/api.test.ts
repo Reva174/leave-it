@@ -29,4 +29,14 @@ describe('API protections', () => {
     expect(response.body.leaveRequests).toEqual([]);
     expect(list).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'user-a' } }));
   });
+
+  it('rejects invalid feedback values before querying request ownership', async () => {
+    process.env.JWT_SECRET = 'test-secret-with-enough-entropy-for-this-suite';
+    vi.spyOn(prisma.user, 'findUnique').mockResolvedValue({ id: 'user-a', email: 'a@example.test', name: 'A' } as never);
+    const lookup = vi.spyOn(prisma.leaveRequest, 'findFirst');
+    const token = jwt.sign({}, process.env.JWT_SECRET, { subject: 'user-a' });
+    const response = await request(createApp()).post('/api/feedback').set('Cookie', `leaveit_session=${token}`).send({ leaveRequestId: 'req-a', outcome: 'Sounds promising', hrReaction: 'No questions asked', funRating: 5 });
+    expect(response.status).toBe(400);
+    expect(lookup).not.toHaveBeenCalled();
+  });
 });
